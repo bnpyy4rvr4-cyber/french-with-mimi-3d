@@ -54,19 +54,33 @@ p.lead{font-size:19px;line-height:1.75;font-weight:300;color:#f7f1e6cc;max-width
 .faq details{border-bottom:1px solid #ffffff22;padding:24px 0}.faq summary{cursor:pointer;font-family:"Cormorant Garamond",serif;font-size:30px}.faq p{padding-top:12px;line-height:1.7;color:#f7f1e6bb;font-weight:300}
 footer{padding:70px 6vw;text-align:center;border-top:1px solid #ffffff1c;color:#f7f1e699}
 .reveal{opacity:0;transform:translateY(36px)}
+
+/* Shattered glass: one tap cracks the hero pane, shards fall, story is revealed */
+#shards{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
+#cracks{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;opacity:0}
+#cracks line,#cracks polyline{stroke:rgba(255,255,255,.85);stroke-width:1.4;fill:none;filter:drop-shadow(0 0 3px rgba(255,255,255,.6))}
+.glass-pane{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.055) 45%,transparent 60%),linear-gradient(200deg,transparent 55%,rgba(201,163,92,.05) 75%,transparent 90%);transition:opacity .5s}
+.hero.shattered .glass-pane{opacity:0}
+.hero.shattering .hero-in{animation:heroJolt .45s cubic-bezier(.22,1,.36,1)}
+@keyframes heroJolt{0%{transform:scale(1)}30%{transform:scale(.985)}100%{transform:scale(1)}}
+button.scroll{appearance:none;background:linear-gradient(135deg,rgba(247,241,230,.16),rgba(247,241,230,.05));-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(247,241,230,.35);border-radius:999px;padding:12px 22px;color:var(--cream);font-family:Jost,sans-serif;cursor:pointer;box-shadow:0 14px 36px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.45);transition:transform .3s,background .3s;white-space:nowrap}
+button.scroll:hover{transform:translateX(-50%) translateY(-3px);background:linear-gradient(135deg,rgba(201,163,92,.35),rgba(247,241,230,.08))}
+button.scroll:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.hero{cursor:pointer}.hero a,.hero button{cursor:pointer}
+@media(max-width:820px){button.scroll{bottom:20px;font-size:10px;padding:11px 18px;max-width:calc(100% - 32px)}}
 @media(max-width:820px){.links{display:none}.nav-cta{display:block}nav{top:12px;padding:10px 18px;gap:14px;width:calc(100% - 24px)}.logo{font-size:23px}.split,.workbook{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.photo img{height:420px}section{padding:80px 6vw}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}.reveal{opacity:1;transform:none}nav.bending{border-radius:999px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}.reveal{opacity:1;transform:none}nav.bending{border-radius:999px}.glass-pane,#cracks,#shards{display:none}.hero{cursor:auto}}
 </style>
 </head>
 <body>
 <nav id="glassNav" aria-label="Main"><a class="logo" href="#">French <b>with Mimi</b></a><div class="links"><a href="#story">Story</a><a href="#lessons">Lessons</a><a href="#workbook">Workbook</a><a href="#faq">FAQ</a></div><a class="nav-cta" href="#workbook">Workbook</a></nav>
 
-<header class="hero"><canvas id="scene" aria-hidden="true"></canvas><div class="hero-in">
+<header class="hero" id="hero"><canvas id="scene" aria-hidden="true"></canvas><div class="glass-pane" aria-hidden="true"></div><svg id="cracks" aria-hidden="true" preserveAspectRatio="none"></svg><canvas id="shards" aria-hidden="true"></canvas><div class="hero-in">
 <div class="eyebrow">Bonjour · Bienvenue · Begin</div>
 <h1>Learn French<br>through <em>stories.</em></h1>
 <p class="sub">Cinematic mini-stories with Mimi — French first, English beside it. Real situations, beautiful words, one unforgettable scene at a time.</p>
 <div class="cta"><a class="btn fill magnetic" href="https://ko-fi.com/s/1a6a31c224">Start free sample</a><a class="btn magnetic" href="https://www.instagram.com/frenchwithmimi_/">Watch on Instagram</a></div>
-</div><div class="scroll">SCROLL ↓</div></header>
+</div><button class="scroll" id="shatterBtn" type="button" aria-label="Shatter the glass and enter the story">✦ Tap to shatter the glass ↓</button></header>
 
 <div class="marquee"><div>Bonjour ✦ Merci ✦ Au café ✦ Le train de minuit ✦ Je voudrais ✦ À bientôt ✦ Bonjour ✦ Merci ✦ Au café ✦ Le train de minuit ✦ Je voudrais ✦ À bientôt ✦&nbsp;</div></div>
 
@@ -143,5 +157,58 @@ gsap.utils.toArray('.reveal').forEach(el=>gsap.to(el,{opacity:1,y:0,duration:1.1
 gsap.from('.hero-in > *',{y:44,opacity:0,duration:1.2,stagger:.14,ease:'power3.out'});
 document.querySelectorAll('.magnetic').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();gsap.to(b,{x:(e.clientX-r.left-r.width/2)*.18,y:(e.clientY-r.top-r.height/2)*.28,duration:.4})});b.addEventListener('pointerleave',()=>gsap.to(b,{x:0,y:0,duration:.5}))});
 }else{document.querySelectorAll('.reveal').forEach(e=>{e.style.opacity=1;e.style.transform='none'})}
+
+// Shattered glass: tap hero / button -> cracks radiate, shards fall, story revealed
+(function(){const hero=document.getElementById('hero'),btn=document.getElementById('shatterBtn'),
+cv=document.getElementById('shards'),svg=document.getElementById('cracks');if(!hero||!btn)return;
+let done=false;
+function goStory(){document.getElementById('story').scrollIntoView({behavior:reduced?'auto':'smooth'})}
+function shatter(px,py){
+ if(done){goStory();return} done=true;
+ if(reduced){btn.textContent='✦ Enter the story ↓';goStory();return}
+ const r=hero.getBoundingClientRect(),W=r.width,H=r.height;
+ const ix=(px==null?W/2:px-r.left),iy=(py==null?H*.42:py-r.top);
+ hero.classList.add('shattering');
+ // crack lines radiating from impact, with jittered segments + a few rings
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);let lines='';
+ const rays=innerWidth<820?14:20;
+ for(let i=0;i<rays;i++){const a=(i/rays)*Math.PI*2+Math.random()*.35,len=Math.max(W,H)*(.35+Math.random()*.55);
+  let x=ix,y=iy,pts=x+','+y;const seg=4+Math.floor(Math.random()*3);
+  for(let k=1;k<=seg;k++){const d=len*k/seg,j=(Math.random()-.5)*26;
+   x=ix+Math.cos(a)*d-Math.sin(a)*j;y=iy+Math.sin(a)*d+Math.cos(a)*j;pts+=' '+x.toFixed(1)+','+y.toFixed(1)}
+  lines+='<polyline points="'+pts+'" opacity="'+(.45+Math.random()*.55).toFixed(2)+'"/>'}
+ [70,140,230].forEach(rad=>{let pts='';for(let i=0;i<=rays;i++){const a=(i/rays)*Math.PI*2,rr=rad*(0.8+Math.random()*.45);
+  pts+=(ix+Math.cos(a)*rr).toFixed(1)+','+(iy+Math.sin(a)*rr*.72).toFixed(1)+' '}
+  lines+='<polyline points="'+pts+'" opacity=".4"/>'});
+ svg.innerHTML=lines;svg.style.opacity=1;
+ // shards on canvas
+ const dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;
+ const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+ const N=innerWidth<820?55:95,shards=[],tints=['255,255,255','201,163,92','232,180,184','180,205,255'];
+ for(let i=0;i<N;i++){const a=Math.random()*Math.PI*2,dist=Math.pow(Math.random(),.6)*Math.max(W,H)*.62;
+  const cx=ix+Math.cos(a)*dist,cy=iy+Math.sin(a)*dist*.8,size=8+Math.random()*(dist<160?20:38);
+  const verts=[];const nv=3+Math.floor(Math.random()*3);
+  for(let k=0;k<nv;k++){const va=(k/nv)*Math.PI*2+Math.random()*.7,vr=size*(.45+Math.random()*.75);
+   verts.push([Math.cos(va)*vr,Math.sin(va)*vr])}
+  shards.push({x:cx,y:cy,verts,vx:Math.cos(a)*(1+Math.random()*3.2),vy:Math.sin(a)*1.6-Math.random()*1.4,
+   rot:Math.random()*Math.PI,vr:(Math.random()-.5)*.16,tint:tints[i%tints.length],a:.16+Math.random()*.4,delay:dist*.55})}
+ const t0=performance.now();
+ setTimeout(()=>{hero.classList.add('shattered');svg.style.transition='opacity .45s';svg.style.opacity=0},190);
+ setTimeout(goStory,720);
+ btn.textContent='✦ Enter the story ↓';
+ (function anim(now){const el=now-t0;ctx.clearRect(0,0,W,H);let alive=false;
+  for(const sh of shards){const lt=el-190-sh.delay;if(lt<0){alive=true;continue}
+   const t=lt/1000;if(t>1.9)continue;alive=true;
+   const x=sh.x+sh.vx*t*60,y=sh.y+(sh.vy*t+2.6*t*t)*60,alpha=sh.a*Math.max(0,1-t/1.9);
+   ctx.save();ctx.translate(x,y);ctx.rotate(sh.rot+sh.vr*lt/16);
+   ctx.beginPath();sh.verts.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();
+   ctx.fillStyle='rgba('+sh.tint+','+alpha.toFixed(3)+')';ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,'+(alpha*1.7).toFixed(3)+')';ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+  if(alive)requestAnimationFrame(anim);else{ctx.clearRect(0,0,W,H);hero.classList.remove('shattering')}
+ })(t0);
+}
+btn.addEventListener('click',e=>{e.stopPropagation();shatter(e.clientX,e.clientY)});
+hero.addEventListener('click',e=>{if(e.target.closest('a,button'))return;shatter(e.clientX,e.clientY)});
+})();
 </script>
 </body></html>
